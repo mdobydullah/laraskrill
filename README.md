@@ -4,7 +4,7 @@
 [![Latest Stable Version](https://poser.pugx.org/obydul/laraskrill/v/stable)](https://packagist.org/packages/obydul/laraskrill)
 [![Total Downloads](https://poser.pugx.org/obydul/laraskrill/downloads)](https://packagist.org/packages/obydul/laraskrill/stats)
 [![Monthly Downloads](https://poser.pugx.org/obydul/laraskrill/d/monthly)](https://packagist.org/packages/obydul/laraskrill/stats)
-[![PHP Version](https://poser.pugx.org/obydul/laraskrill/require/php)](https://packagist.org/packages/obydul/laraskrill)
+[![Used by](https://img.shields.io/badge/used%20by-935%2B%20repos-blue)](https://github.com/mdobydullah/laraskrill/network/dependents)
 [![License](https://poser.pugx.org/obydul/laraskrill/license)](LICENSE)
 
 LaraSkrill lets you take payments and make refunds with [Skrill](https://www.skrill.com) in your Laravel app.
