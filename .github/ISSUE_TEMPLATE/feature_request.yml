@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest something new for LaraSkrill.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: Describe the problem or use case.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How should it work?
+      description: An example of the code you'd like to write helps.
+  - type: textarea
+    id: skrill-docs
+    attributes:
+      label: Skrill docs
+      description: Link the part of the Skrill or Paysafe docs this needs, if any.

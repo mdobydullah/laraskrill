@@ -1,0 +1,61 @@
+name: Bug report
+description: Something in LaraSkrill doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please don't paste real passwords, secret words or card numbers.
+  - type: input
+    id: laraskrill-version
+    attributes:
+      label: LaraSkrill version
+      placeholder: "1.3.0"
+    validations:
+      required: true
+  - type: input
+    id: laravel-version
+    attributes:
+      label: Laravel version
+      placeholder: "13.45.0"
+    validations:
+      required: true
+  - type: input
+    id: php-version
+    attributes:
+      label: PHP version
+      placeholder: "8.4.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Payment (generateSID / paymentRedirectUrl)
+        - Refund (prepareRefund / doRefund)
+        - IPN (SkrillIpn)
+        - Installation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What did you expect and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: A short code sample helps a lot.
+      render: php
+    validations:
+      required: true
+  - type: textarea
+    id: response
+    attributes:
+      label: Skrill response
+      description: The body and HTTP status from `$client->getLastResponse()`, if you have them. Remove any private data.
