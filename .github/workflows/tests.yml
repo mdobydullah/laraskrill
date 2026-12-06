@@ -1,0 +1,41 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { laravel: '11.*', testbench: '9.*', php: '8.2' }
+          - { laravel: '11.*', testbench: '9.*', php: '8.3' }
+          - { laravel: '12.*', testbench: '10.*', php: '8.2' }
+          - { laravel: '12.*', testbench: '10.*', php: '8.4' }
+          - { laravel: '13.*', testbench: '11.*', php: '8.3' }
+          - { laravel: '13.*', testbench: '11.*', php: '8.4' }
+          - { laravel: '13.*', testbench: '11.*', php: '8.5' }
+
+    name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - name: Install dependencies
+        run: |
+          # Laravel 11 is EOL and has open advisories; allow it for compatibility testing only
+          composer config audit.block-insecure false
+          composer require "illuminate/http:${{ matrix.laravel }}" "illuminate/support:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-update --no-interaction
+          composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Run tests
+        run: vendor/bin/phpunit

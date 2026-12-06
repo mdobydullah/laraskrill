@@ -3,43 +3,45 @@
 namespace Obydul\LaraSkrill;
 
 use Illuminate\Support\Facades\Http;
+use LogicException;
 
 class SkrillClient
 {
     /** Skrill payment and refund URL */
-    const PAY_URL = 'https://pay.skrill.com';
-    const REFUND_URL = 'https://www.skrill.com/app/refund.pl';
+    public const PAY_URL = 'https://pay.skrill.com';
+    public const REFUND_URL = 'https://www.skrill.com/app/refund.pl';
 
-    /** @var  SkrillRequest $request */
+    /** @var SkrillRequest|null $request */
     private $request;
 
-    /** @var  string $sid */
+    /** @var string|null $sid */
     private $sid;
+
+    /** @var \Illuminate\Http\Client\Response|null $lastResponse */
+    private $lastResponse;
 
     /**
      * SkrillClient constructor.
-     * @param SkrillRequest $request
+     * @param SkrillRequest|null $request
      */
-    public function __construct(SkrillRequest $request = null)
+    public function __construct(?SkrillRequest $request = null)
     {
-        if ($request != null) $this->request = $request;
-        else echo "<h2>Exception, you need to set SkrillRequest!</h2><br>";
+        $this->request = $request;
     }
 
     /**
      * Generate SID
+     * @return string
      */
     public function generateSID()
     {
-        // send request to skrill
-        return Http::withoutVerifying()
-            ->withOptions(["verify" => false])
-            ->post(self::PAY_URL, $this->request->toArray())
-            ->body();
+        return $this->send(self::PAY_URL);
     }
 
     /**
      * Generate payment URL
+     * @param string|null $sid
+     * @return string
      */
     public function paymentRedirectUrl($sid = null)
     {
@@ -47,41 +49,42 @@ class SkrillClient
         if (!$this->sid) {
             $this->sid = $this->generateSID();
         }
-        return self::PAY_URL . "?sid={$this->sid}";
+        return self::PAY_URL . '?sid=' . rawurlencode(trim($this->sid));
     }
 
     /**
      * Prepare for full and partial refund
-     * @return bool|string
+     * @return string
      */
     public function prepareRefund()
     {
-        // add required refund fields
-        $this->request->action = 'prepare';
+        $this->requireRequest()->action = 'prepare';
 
-        return Http::withoutVerifying()
-            ->withOptions(["verify" => false])
-            ->post(self::REFUND_URL, $this->request->toArray())
-            ->body();
+        return $this->send(self::REFUND_URL);
     }
 
     /**
      * Do full and partial refund
-     * @return bool|string
+     * @return string
      */
     public function doRefund()
     {
-        // add action
-        $this->request->action = 'refund';
+        $this->requireRequest()->action = 'refund';
 
-        return Http::withoutVerifying()
-            ->withOptions(["verify" => false])
-            ->post(self::REFUND_URL, $this->request->toArray())
-            ->body();
+        return $this->send(self::REFUND_URL);
     }
 
     /**
-     * @return SkrillRequest
+     * Response of the last call to Skrill, to check status() / successful()
+     * @return \Illuminate\Http\Client\Response|null
+     */
+    public function getLastResponse()
+    {
+        return $this->lastResponse;
+    }
+
+    /**
+     * @return SkrillRequest|null
      */
     public function getRequest()
     {
@@ -94,5 +97,30 @@ class SkrillClient
     public function setRequest($request)
     {
         $this->request = $request;
+    }
+
+    /**
+     * Send the request as form data (Skrill rejects JSON bodies)
+     * @param string $url
+     * @return string
+     */
+    private function send($url)
+    {
+        $this->lastResponse = Http::asForm()
+            ->post($url, $this->requireRequest()->toArray());
+
+        return trim($this->lastResponse->body());
+    }
+
+    /**
+     * @return SkrillRequest
+     */
+    private function requireRequest()
+    {
+        if ($this->request === null) {
+            throw new LogicException('SkrillRequest is not set. Pass it to the constructor or call setRequest().');
+        }
+
+        return $this->request;
     }
 }

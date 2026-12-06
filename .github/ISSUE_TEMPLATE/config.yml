@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/mdobydullah/laraskrill/discussions
+    about: Ask questions and share ideas in Discussions.
+  - name: Security problem
+    url: https://github.com/mdobydullah/laraskrill/security/advisories/new
+    about: Please report security problems privately, not in a public issue.
+  - name: Documentation and demo app
+    url: https://github.com/mdobydullah/laraskrill-integration
+    about: Docs and a working Laravel demo live here.

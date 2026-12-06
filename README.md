@@ -1,213 +1,84 @@
 # LaraSkrill
 
+[![Tests](https://github.com/mdobydullah/laraskrill/actions/workflows/tests.yml/badge.svg)](https://github.com/mdobydullah/laraskrill/actions/workflows/tests.yml)
 [![Latest Stable Version](https://poser.pugx.org/obydul/laraskrill/v/stable)](https://packagist.org/packages/obydul/laraskrill)
-[![Latest Unstable Version](https://poser.pugx.org/obydul/laraskrill/v/unstable)](https://packagist.org/packages/obydul/laraskrill)
-[![License](https://poser.pugx.org/obydul/laraskrill/license)](https://packagist.org/packages/obydul/laraskrill)
-<a rel="nofollow" href="https://linktr.ee/obydul"><img src="https://img.shields.io/badge/Linktree-45bc57"></a>
-<a name="introduction"></a>
+[![Total Downloads](https://poser.pugx.org/obydul/laraskrill/downloads)](https://packagist.org/packages/obydul/laraskrill/stats)
+[![Monthly Downloads](https://poser.pugx.org/obydul/laraskrill/d/monthly)](https://packagist.org/packages/obydul/laraskrill/stats)
+[![PHP Version](https://poser.pugx.org/obydul/laraskrill/require/php)](https://packagist.org/packages/obydul/laraskrill)
+[![License](https://poser.pugx.org/obydul/laraskrill/license)](LICENSE)
 
-## Introduction
+LaraSkrill lets you take payments and make refunds with [Skrill](https://www.skrill.com) in your Laravel app.
 
-By using this plugin you can process or refund payments from Skrill in your Laravel application. You may read this article and can see the output of this package. Article link: [Laravel Skrill Payment Gateway Integration with LaraSkrill](https://shouts.dev/articles/laravel-skrill-payment-gateway-integration-with-laraskrill)
+Your customer pays on Skrill's secure Quick Checkout page, so card details never touch your server. LaraSkrill creates the payment session, sends the customer to Skrill and helps you check the payment status that Skrill posts back to you.
 
-Demo Laravel Project: [Laravel LaraSkrill Integration](https://github.com/mdobydullah/laravel-laraskrill-integration)
+- **Payments:** create a Skrill session and redirect the customer to checkout.
+- **Refunds:** full and partial refunds through the Skrill API.
+- **IPN check:** verify Skrill's `md5sig` and `sha2sig` signatures so fake "paid" posts are rejected.
+- **Lightweight:** uses Laravel's HTTP client. No config file and no service provider to register.
+- **Tested:** runs on Laravel 11, 12 and 13 with PHP 8.2 to 8.5 in CI.
 
-<a name="installation"></a>
+## Requirements
+
+| LaraSkrill | Laravel | PHP |
+| --- | --- | --- |
+| 1.3.x | 7.x to 13.x (tested on 11, 12 and 13) | 7.2.5 or higher (whatever your Laravel version needs) |
 
 ## Installation
-
-* Use the following command to install:
 
 ```bash
 composer require obydul/laraskrill
 ```
 
-* Laravel 5.5 uses package auto-discovery, so doesn't require you to manually add the ServiceProvider. If you don't use auto-discovery, add the service provider to your `$providers` array in `config/app.php` file like:
+No service provider or config publishing is needed.
+
+## Quick Look
 
 ```php
-Obydul\LaraSkrill\LaraSkrillServiceProvider::class
-```
-
-Installation completed.
-
-<a name="configuration"></a>
-
-## Configuration
-
-* After installation, create a constructor.
-
-```php
-/**
- * Construct.
- */
-private $skrilRequest;
-
-public function __construct()
-{
-    // skrill config
-    $this->skrilRequest = new SkrillRequest();
-    $this->skrilRequest->pay_to_email = 'demoqco@sun-fish.com'; // your merchant email
-    $this->skrilRequest->return_url = 'RETURN URL';
-    $this->skrilRequest->cancel_url = 'CANCEL URL';
-    $this->skrilRequest->logo_url = 'https://cdn.shouts.dev/images/shoutsdev.png';  // optional
-    $this->skrilRequest->status_url = 'IPN URL or Email';  // you can use https://webhook.site webhook url as test IPN
-    $this->skrilRequest->status_url2 = 'IPN URL or Email'; // optional
-}
-```
-
-#### API/MQI password
-
-To make a refund, we need the API/MQI password. In your Skrill account, go to Settings > Developer Settings > Change MQI/API password.
-
-<a name="usage"></a>
-
-## Usage
-
-Following are some ways through which you can access the LaraSkrill provider:
-
-```php
-// Import the class namespaces first, before using it directly
 use Obydul\LaraSkrill\SkrillClient;
+use Obydul\LaraSkrill\SkrillIpn;
 use Obydul\LaraSkrill\SkrillRequest;
 
-// Create object instance
-$request = new SkrillRequest();
-$client = new SkrillClient($request);
+$skrillRequest = new SkrillRequest();
+$skrillRequest->pay_to_email = config('services.skrill.merchant_email');
+$skrillRequest->status_url = route('skrill.ipn');
+$skrillRequest->amount = '10.26';
+$skrillRequest->currency = 'USD';
+$skrillRequest->prepare_only = 1;
 
-// Methods
+$client = new SkrillClient($skrillRequest);
 $sid = $client->generateSID();
-$client->paymentRedirectUrl($sid);
-$refund_prepare_response = $client->prepareRefund();
-$do_refund = $client->doRefund();
+
+return redirect()->away($client->paymentRedirectUrl($sid));
+
+// in your status_url route
+SkrillIpn::isValid($request->all(), config('services.skrill.secret_word')); // check the IPN signature
 ```
 
-#### Make a Payment
+## Documentation
 
-```php
-// create object instance of SkrillRequest
-$this->skrilRequest->amount = '10.26';
-$this->skrilRequest->currency = 'USD';
-$this->skrilRequest->language = 'EN';
-$this->skrilRequest->prepare_only = '1';
+The docs and a working Laravel 13 demo app live in [laraskrill-integration](https://github.com/mdobydullah/laraskrill-integration).
 
-// custom fields (optional)
-$this->skrilRequest->merchant_fields = 'site_name, invoice_id, customer_id, customer_email';
-$this->skrilRequest->site_name = 'Shout.dev';
-$this->skrilRequest->invoice_id = 'INV_' . strtoupper(str()->random(10));
-$this->skrilRequest->customer_id = 1001;
-$this->skrilRequest->customer_email = 'customer@shouts.dev';
+1. [Installation and configuration](https://github.com/mdobydullah/laraskrill-integration/blob/main/docs/01-installation.md)
+2. [Make a payment](https://github.com/mdobydullah/laraskrill-integration/blob/main/docs/02-payments.md)
+3. [IPN (status_url)](https://github.com/mdobydullah/laraskrill-integration/blob/main/docs/03-ipn.md)
+4. [Refunds](https://github.com/mdobydullah/laraskrill-integration/blob/main/docs/04-refunds.md)
+5. [Testing with Skrill](https://github.com/mdobydullah/laraskrill-integration/blob/main/docs/05-testing.md) (test merchants, test cards and tunnels)
 
-$this->skrilRequest->detail1_description = 'Product ID:';
-$this->skrilRequest->detail1_text = '101';
+See the [CHANGELOG](CHANGELOG.md) for what changed in each version.
 
-// you can also pass your unique transaction id  (optional)
-// $this->skrilRequest->transaction_id = 'SHOUTSTX0001';
+## Testing
 
-// create object instance of SkrillClient
-$client = new SkrillClient($this->skrilRequest);
-$sid = $client->generateSID(); //return SESSION ID
-
-// handle error
-$jsonSID = json_decode($sid);
-if ($jsonSID != null && $jsonSID->code == "BAD_REQUEST")
-    return $jsonSID->message;
-
-// do the payment
-$redirectUrl = $client->paymentRedirectUrl($sid); //return redirect url
-return redirect()->to($redirectUrl); // redirect user to Skrill payment page
+```bash
+composer install
+composer test
 ```
-
-#### Refund
-
-```php
-// Create object instance of SkrillRequest
-$prepare_refund_request = new SkrillRequest();
-// config
-$prepare_refund_request->email = 'merchant_email';
-$prepare_refund_request->password = 'api_password';
-$prepare_refund_request->refund_status_url = 'refund_status_url';
-// request
-$prepare_refund_request->transaction_id = 'MNPTTX0001';
-$prepare_refund_request->amount = '5.56';
-$prepare_refund_request->refund_note = 'Product no longer in stock';
-$prepare_refund_request->merchant_fields = 'site_name, customer_email';
-$prepare_refund_request->site_name = 'Your Website';
-$prepare_refund_request->customer_email = 'customer@example.com';
-
-// do prepare refund request
-$client_prepare_refund = new SkrillClient($prepare_refund_request);
-$refund_prepare_response = $client_prepare_refund->prepareRefund(); // sid or error code
-
-// refund requests
-$refund_request = new SkrillRequest();
-$refund_request->sid = $refund_prepare_response;
-
-// do refund
-$client_refund = new SkrillClient($refund_request);
-$do_refund = $client_refund->doRefund();
-dd($do_refund); // response
-```
-
-<a name="note"></a>
-
-## Note
-
-#### Table 1: LaraSkrill Config Parameters
-
-| Field | Description | Example |
-| --- | --- | --- |
-| merchant_email | Email address of your Skrill merchant account. | demoqco@sun-fish.com |
-| api_password | Your MD5 API/MQI password. | 60cede4a5aee9a3827f212ba45f88c61
-| return_url |  URL to which the customer is returned if the payment is successful. | http://example.com/payment_completed.html |
-| cancel_url |  URL to which the customer is returned if the payment is cancelled or fails. If no cancel URL is provided the Cancel button is not displayed. | http://example.com/payment_cancelled.html |
-| status_url, refund_status_url | URL to which the transaction details are posted after the payment process is complete. Alternatively, you may specify an email address where the results are sent. If the status_url is omitted, no transaction details are sent | http://example.com/process_payment.php or mailto:info@example.com
-| logo_url |  The URL of the logo which you would like to appear in the top right of the Skrill page. The logo must be accessible via HTTPS or it will not be shown. | https://www.example.com/logo.jpg (max length: 240) |
-
-#### Checkout Parameters
-
-There are many parameters of Skrill checkout. Please take a look at the page 13. [Skrill Quick Checkout Integration Guide - v8.3](https://www.skrill.com/fileadmin/content/pdf/Skrill_Quick_Checkout_Guide.pdf)
-
-`Note:` 'pay_to_email', 'return_url', 'cancel_url', 'status_url', 'status_url2' and 'logo_url' are already included in the config file. You can add other fields at checkout without these fields.
-
-#### Table 2: Refund Parameters
-
-| Field | Description | Required | Example
-| --- | --- | --- | --- |
-| transaction_id | Your transaction ID to be refunded. | Yes | MNPSK09789
-| amount | Amount to refund in the currency used by the merchant account. This field is only used for partial refunds. | No | 5.56
-| refund_note | Refund note sent to the customer. This note forms part of the email sent to the customer to inform them that they have received a refund. If no ‘amount’ value is submitted, the refund will be for the full amount of the original transaction. | No | Product no longer in stock
-| merchant_fields | A comma-separated list of field names that are passed back to your server when the refund payment is confirmed (maximum 5 fields). | No |  Field1,Field2
-| Field1 | An additional field you can include, containing your own unique parameters. | No |  Value1
-| Field2 | An additional field you can include, containing your own unique parameters. | No |  Value2
-
-More parameters: You can add more fields. Please take a look at the page 24. [Skrill Automated Payments Interface (API) Guide - v3.0](https://www.skrill.com/fileadmin/content/pdf/Skrill_Automated_Payments_Interface_Guide.pdf)
-
-`Note:` 'action', 'email', 'password', 'status_url' are already included. You can add other fields at refund without these fields.
-
-**Skrill IPN (status_url):** If you want to get data from 'status_url' instead of receiving email, then use this code to your ipn listener: [Skrill IPN by Md. Obydullah](https://gist.github.com/mdobydullah/8b0399c5c6368c05d98239837a20fb19)
-
-<a name="information"></a>
-
-## Information
-
-- [Skrill Quick Checkout Integration Guide](https://www.skrill.com/fileadmin/content/pdf/Skrill_Quick_Checkout_Guide.pdf) - version 8.3
-- [Skrill Automated Payments Interface (API) Guide](https://www.skrill.com/fileadmin/content/pdf/Skrill_Automated_Payments_Interface_Guide.pdf) - version 3.2
-- Skrill test merchant email: demoqco@sun-fish.com, demoqcoflexible@sun-fish.com, demoqcofixedhh@sun-fish.com
-- MQI/API password and secret word: **mqi: skrill123, secretword: skrill**
-- Skrill test card numbers: VISA: **4000001234567890** | MASTERCARD: **5438311234567890**
-
-<a name="license"></a>
 
 ## License
 
-The MIT License (MIT). Please see [License File](https://github.com/mdobydullah/laraskrill/blob/master/LICENSE) for more information.
+The MIT License (MIT). Please see [License File](LICENSE) for more information. Parts of the code come from skrill-quick (BSD 3-Clause), see [NOTICE.md](NOTICE.md).
 
-<a name="others"></a>
+## Credits
 
-## Others
+The main idea of this package comes from [skrill-quick](https://github.com/mikicaivosevic/skrill-quick) by [Mikica Ivosevic](https://github.com/mikicaivosevic). Thank you!
 
-`Note:` I've taken the main concept from [skrill-quick](https://github.com/mikicaivosevic/skrill-quick) and thank you, [Mikica Ivosevic](https://github.com/mikicaivosevic).
-
-In case of any issues/questions, kindly create one on the [Discussions](https://github.com/mdobydullah/laraskrill/discussions) section.
-
-Thank you for installing LaraSkrill.
+For questions or problems, please open a topic in [Discussions](https://github.com/mdobydullah/laraskrill/discussions).
